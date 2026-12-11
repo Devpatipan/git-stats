@@ -2,6 +2,9 @@
 name = "git-stats"
 version = "0.1.0"
 edition = "2024"
+description = "Commit activity of one git repository, or of every repository in a folder, in the terminal"
+license = "MIT"
+repository = "https://github.com/Devpatipan/git-stats"
 
 [dependencies]
 chrono = "0.4.46"

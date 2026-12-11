@@ -3,7 +3,7 @@
 ดูกิจกรรม commit ของ repo เดียว หรือของ**ทุก repo ในโฟลเดอร์**ในหน้าจอเดียว ทำงานใน terminal ไม่ต่ออินเทอร์เน็ต อ่านจาก `git log` ในเครื่องเท่านั้น
 
 ```
- git-stats   15 repos in C:\dev │ 90 days │ 2316 commits +471968 −86000 │ 85 active days
+ git-stats   12 repos in C:\dev │ 90 days │ 2316 commits +471968 −86000 │ 85 active days
 ┌ Commits per week ──────────────── max 330 ┐┌ Most active repos ──────────────┐
 │                            ▄▄▄     ███    ││ 1 frontend        ██████████ 660│
 │▂▂▂         ▃▃▃     ▃▃▃ ███ ███ ███ ███    ││ 2 backend         ██████████ 595│
@@ -17,14 +17,20 @@
 
 ## ใช้งาน
 
-ต้องมี [Git](https://git-scm.com/) และ [Rust](https://rustup.rs/) ในเครื่อง
+ต้องมี [Git](https://git-scm.com/) และ [Rust](https://rustup.rs/) ในเครื่อง ติดตั้งครั้งเดียว:
 
 ```
-cargo build --release
-target\release\git-stats.exe              # repo ที่ยืนอยู่
-target\release\git-stats.exe C:\dev       # ทุก repo ที่อยู่ในโฟลเดอร์นี้ (ชั้นเดียว)
-target\release\git-stats.exe --days 90    # 7, 30, 90 หรือ 365 (ค่าเริ่มต้น 30)
-target\release\git-stats.exe --print      # พิมพ์หน้าจอเป็นข้อความแล้วจบ ไม่เปิด TUI
+cargo install --git https://github.com/Devpatipan/git-stats
+```
+
+จากนั้นเรียกได้จากทุกโฟลเดอร์:
+
+```
+git-stats              # repo ที่ยืนอยู่
+git-stats C:\dev       # ทุก repo ที่อยู่ในโฟลเดอร์นี้ (ชั้นเดียว)
+git-stats --days 90    # 7, 30, 90 หรือ 365 (ค่าเริ่มต้น 30)
+git-stats --print      # พิมพ์หน้าจอเป็นข้อความแล้วจบ ไม่เปิด TUI
+git stats              # เรียกผ่าน git ก็ได้
 ```
 
 | ปุ่ม | ทำอะไร |
@@ -56,3 +62,7 @@ cargo test    # 9 tests: อ่าน git log, คำนวณสถิติ, �
 
 โค้ดมี 3 ไฟล์: `src/data.rs` (อ่านและคำนวณ), `src/ui.rs` (วาดหน้าจอ), `src/main.rs` (argument และปุ่ม)
 ใช้ library 2 ตัว: [ratatui](https://ratatui.rs/) วาดหน้าจอ terminal และ [chrono](https://docs.rs/chrono) คำนวณวันที่
+
+## License
+
+[MIT](LICENSE)
