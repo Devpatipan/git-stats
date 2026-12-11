@@ -14,10 +14,20 @@ pub const MAX_DAYS: u64 = 365;
 pub const HEAT_WEEKS: usize = 26;
 const TOP: usize = 10;
 
-/// Generated files that change by thousands of lines and would bury the files people actually edit.
+/// Generated or vendored files that change by thousands of lines and would bury the files people actually edit.
+// ponytail: guessed from names, so hand-written code inside a folder called build/ is skipped too;
+// read .gitattributes linguist-generated/-vendored if someone needs it exact
 fn is_noise(path: &str) -> bool {
-    let name = path.rsplit('/').next().unwrap_or(path);
-    name.ends_with(".lock") || name.ends_with("-lock.json") || name.ends_with("-lock.yaml") || name.contains(".min.")
+    const DIRS: [&str; 4] = ["build", "dist", "node_modules", "vendor"];
+    let lower = path.to_ascii_lowercase();
+    let mut parts = lower.rsplit('/');
+    let name = parts.next().unwrap_or_default();
+    name.ends_with(".lock")
+        || name.ends_with("-lock.json")
+        || name.ends_with("-lock.yaml")
+        || name.contains(".min.")
+        || name.ends_with(".pdf")
+        || parts.any(|dir| DIRS.contains(&dir))
 }
 
 pub struct FileChange {
@@ -251,7 +261,7 @@ impl Data {
 pub mod tests {
     use super::*;
 
-    const LOG: &str = "\x01aaa\t2026-12-10\tAlice\n\n10\t2\tsrc/main.rs\n-\t-\tlogo.png\n9000\t9000\tweb/package-lock.json\n400\t0\tCargo.lock\n\x01bbb\t2026-12-10\tBob\n\n5\t0\tsrc/main.rs\n\x01ccc\t2026-11-01\tAlice\n\n1\t1\tREADME.md\n";
+    const LOG: &str = "\x01aaa\t2026-12-10\tAlice\n\n10\t2\tsrc/main.rs\n-\t-\tlogo.png\n9000\t9000\tweb/package-lock.json\n400\t0\tCargo.lock\n76718\t0\tsims/cone/build/three.cjs\n109270\t0\tdocs/Report.PDF\n1\t0\tnode_modules/x/index.js\n\x01bbb\t2026-12-10\tBob\n\n5\t0\tsrc/main.rs\n\x01ccc\t2026-11-01\tAlice\n\n1\t1\tREADME.md\n";
 
     pub fn sample(repos: &[&str]) -> Data {
         let mut commits: Vec<Commit> = parse_log(LOG, 0).into_iter().map(|(_, c)| c).collect();
@@ -273,7 +283,7 @@ pub mod tests {
         assert_eq!(commits.len(), 3);
         let (hash, first) = &commits[0];
         assert_eq!((hash.as_str(), first.author.as_str(), first.date.to_string().as_str()), ("aaa", "Alice", "2026-12-10"));
-        assert_eq!(first.files.len(), 2, "lock files are skipped");
+        assert_eq!(first.files.len(), 2, "lock files, build output, vendored code and PDFs are skipped");
         assert_eq!((first.files[0].added, first.files[0].deleted), (10, 2));
         assert_eq!((first.files[1].path.as_str(), first.files[1].added), ("logo.png", 0));
     }
