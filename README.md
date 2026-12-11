@@ -17,7 +17,11 @@
 
 ## ใช้งาน
 
-ต้องมี [Git](https://git-scm.com/) และ [Rust](https://rustup.rs/) ในเครื่อง ติดตั้งครั้งเดียว:
+ต้องมี [Git](https://git-scm.com/) ในเครื่อง เลือกติดตั้งทางใดทางหนึ่ง
+
+**ดาวน์โหลดไฟล์สำเร็จรูป (Windows 64-bit):** โหลด `git-stats.exe` จากหน้า [Releases](https://github.com/Devpatipan/git-stats/releases/latest) แล้ววางไว้ในโฟลเดอร์ที่อยู่ใน PATH ไฟล์ยังไม่ได้เซ็นลายเซ็น Windows อาจเตือนตอนเปิดครั้งแรก ให้กด **More info** แล้ว **Run anyway**
+
+**หรือ build เองด้วย [Rust](https://rustup.rs/):**
 
 ```
 cargo install --git https://github.com/Devpatipan/git-stats
