@@ -98,6 +98,24 @@ fn parse_log(text: &str, repo: usize) -> Vec<(String, Commit)> {
     out
 }
 
+/// The folder of the repository a worktree belongs to; a normal clone is its own.
+fn main_worktree(path: &Path) -> PathBuf {
+    if path.join(".git").is_dir() {
+        return path.to_path_buf();
+    }
+    let out = Command::new("git").arg("-C").arg(path).args(["rev-parse", "--path-format=absolute", "--git-common-dir"]).output();
+    let common = out.map(|o| PathBuf::from(String::from_utf8_lossy(&o.stdout).trim())).unwrap_or_default();
+    // a worktree's common dir is <main>/.git; a submodule's is not, so it stays its own repo
+    match (common.file_name(), common.parent()) {
+        (Some(name), Some(parent)) if name == ".git" => parent.to_path_buf(),
+        _ => path.to_path_buf(),
+    }
+}
+
+fn folder_name(path: &Path) -> String {
+    path.file_name().unwrap_or(path.as_os_str()).to_string_lossy().into_owned()
+}
+
 pub fn load(root: &Path) -> Result<Data, String> {
     // absolute() rather than canonicalize(): the latter returns \\?\C:\... paths on Windows
     let root = std::path::absolute(root).map_err(|e| format!("{}: {e}", root.display()))?;
@@ -131,10 +149,17 @@ pub fn load(root: &Path) -> Result<Data, String> {
     });
 
     let mut data = Data { root, repos: Vec::new(), commits: Vec::new(), today, skipped: Vec::new() };
+    // worktree folders are shown as one row under their main repository's name
+    let owners: Vec<String> = paths.iter().map(|p| folder_name(&main_worktree(p))).collect();
+    for owner in &owners {
+        if !data.repos.contains(owner) {
+            data.repos.push(owner.clone());
+        }
+    }
     let mut seen = HashSet::new();
-    for (i, (path, out)) in paths.iter().zip(outputs).enumerate() {
-        let name = path.file_name().unwrap_or(path.as_os_str()).to_string_lossy().into_owned();
-        data.repos.push(name.clone());
+    for ((path, out), owner) in paths.iter().zip(outputs).zip(&owners) {
+        let name = folder_name(path);
+        let i = data.repos.iter().position(|r| r == owner).expect("owner was added above");
         let out = out.map_err(|e| format!("could not run git (is it installed and on PATH?): {e}"))?;
         if !out.status.success() {
             // a repo with no commits yet is not an error, anything else is worth telling the user
@@ -144,7 +169,7 @@ pub fn load(root: &Path) -> Result<Data, String> {
             continue;
         }
         for (hash, commit) in parse_log(&String::from_utf8_lossy(&out.stdout), i) {
-            // worktrees of one repo sit side by side as separate folders: count each commit once
+            // worktrees share most of their history: count each commit once
             if seen.insert(hash) {
                 data.commits.push(commit);
             }

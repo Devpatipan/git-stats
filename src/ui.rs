@@ -24,14 +24,18 @@ fn short(date: NaiveDate) -> String {
     date.format("%b %d").to_string()
 }
 
-/// Cuts to `width` characters, keeping the end (the file name matters more than the folders).
+/// Cuts to `width` characters, dropping the middle: the file name matters more than the folders.
 fn fit(text: &str, width: usize) -> String {
     let n = text.chars().count();
     if n <= width {
         format!("{text:<width$}")
     } else {
-        let tail: String = text.chars().skip(n - width.saturating_sub(1)).collect();
-        format!("…{tail}")
+        // keep the first folder (the repo name in multi-repo mode) when there is room for it
+        let head = text.find('/').map_or("", |i| &text[..=i]);
+        let h = head.chars().count();
+        let (head, keep) = if h > 0 && h + 9 <= width { (head, width - h - 1) } else { ("", width.saturating_sub(1)) };
+        let tail: String = text.chars().skip(n - keep).collect();
+        format!("{head}…{tail}")
     }
 }
 
@@ -50,7 +54,7 @@ pub fn draw(f: &mut Frame, data: &Data, view: &View) {
             format!("{} commits", view.total).bold(),
             format!(" +{}", view.added).fg(BAR),
             format!(" −{}", view.deleted).fg(Color::Red),
-            format!(" │ {} active days", view.active_days).fg(DIM),
+            format!(" │ {} active day{}", view.active_days, if view.active_days == 1 { "" } else { "s" }).fg(DIM),
         ]),
         header,
     );
@@ -154,6 +158,9 @@ fn draw_heat(f: &mut Frame, area: Rect, view: &View) {
     let block = panel(&format!("Activity, last {} weeks", view.heat.len()));
     let inner_w = block.inner(area).width as usize;
     let max = view.heat.iter().flatten().copied().max().unwrap_or(0);
+    // colour by rank among active days (quartiles), so one huge day cannot flatten the rest into one shade
+    let mut active: Vec<u64> = view.heat.iter().flatten().copied().filter(|&n| n > 0).collect();
+    active.sort_unstable();
     // show as many of the most recent weeks as fit: 4 columns of labels, 2 per week
     let weeks = &view.heat[view.heat.len().saturating_sub(inner_w.saturating_sub(4) / 2)..];
 
@@ -164,8 +171,7 @@ fn draw_heat(f: &mut Frame, area: Rect, view: &View) {
             let mut spans = vec![format!("{label} ").fg(DIM)];
             spans.extend(weeks.iter().map(|week| match week[day] {
                 0 => "· ".fg(DIM),
-                // square-root scale: one very busy day should not turn every other day the palest green
-                n => "■ ".fg(HEAT[(((n as f64 / max as f64).sqrt() * 4.0).ceil() as usize).clamp(1, 4) - 1]),
+                n => "■ ".fg(HEAT[active.partition_point(|&d| d < n) * 4 / active.len()]),
             }));
             Line::from(spans)
         })
@@ -220,5 +226,6 @@ mod tests {
         assert_eq!(fit("abc", 5), "abc  ");
         assert_eq!(fit("src/deep/folder/main.rs", 10), "…r/main.rs");
         assert_eq!(fit("ไทย/ไฟล์.rs", 6).chars().count(), 6);
+        assert_eq!(fit("frontend/src/app/landing.css", 22), "frontend/…/landing.css");
     }
 }
